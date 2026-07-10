@@ -1,0 +1,135 @@
+{
+  "run_id": "run01",
+  "model": "deberta_crf_unified",
+  "domain": "restaurants",
+  "timestamp": "2026-03-08T04:45:54",
+  "config": {
+    "seed": 42,
+    "device": "cuda",
+    "test_path": "/kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/DeBERTa/restaurants_test_unified_wordpiece.csv",
+    "batch_size": 32,
+    "max_seq_len": 128,
+    "auxiliary_loss_weight": 0.0,
+    "class_weights": [
+      0.161,
+      4.2014,
+      7.3689,
+      6.3804,
+      10.0,
+      6.3896,
+      10.0
+    ],
+    "dropout": 0.2,
+    "emission_scale": 1.0,
+    "focal_gamma": 2.0,
+    "hidden_dropout_prob": 0.2,
+    "label_smoothing": 0.05,
+    "num_attention_heads": 8,
+    "num_labels": 7,
+    "pretrained_model": "microsoft/deberta-v3-base",
+    "use_attention": true,
+    "use_focal_loss": true
+  },
+  "metrics": {
+    "loss": 0.22238166868686676,
+    "span_f1": 0.764808362369338,
+    "precision": 0.7465986394557823,
+    "recall": 0.7839285714285714,
+    "token_acc": 0.9577538507551967,
+    "exact_match": 0.73625,
+    "f1": 0.764808362369338,
+    "f1_pos": 0.8196930946291561,
+    "precision_pos": 0.7667464114832536,
+    "recall_pos": 0.8804945054945055,
+    "f1_neg": 0.7696202531645568,
+    "precision_neg": 0.7638190954773869,
+    "recall_neg": 0.7755102040816326,
+    "f1_neu": 0.5044510385756678,
+    "precision_neu": 0.6028368794326241,
+    "recall_neu": 0.4336734693877551,
+    "confusion_matrix": [
+      [
+        11406,
+        49,
+        29,
+        10,
+        4,
+        13,
+        6
+      ],
+      [
+        39,
+        658,
+        12,
+        7,
+        0,
+        12,
+        0
+      ],
+      [
+        41,
+        23,
+        420,
+        1,
+        2,
+        2,
+        4
+      ],
+      [
+        14,
+        7,
+        0,
+        156,
+        0,
+        19,
+        0
+      ],
+      [
+        9,
+        1,
+        8,
+        1,
+        52,
+        1,
+        1
+      ],
+      [
+        18,
+        73,
+        0,
+        17,
+        1,
+        87,
+        0
+      ],
+      [
+        16,
+        6,
+        105,
+        1,
+        8,
+        5,
+        30
+      ]
+    ],
+    "confusion_labels": [
+      "O",
+      "B-POS",
+      "I-POS",
+      "B-NEG",
+      "I-NEG",
+      "B-NEU",
+      "I-NEU"
+    ],
+    "per_type_report": "              precision    recall  f1-score   support\n\n         NEG     0.7638    0.7755    0.7696       196\n         NEU     0.6028    0.4337    0.5045       196\n         POS     0.7667    0.8805    0.8197       728\n\n   micro avg     0.7466    0.7839    0.7648      1120\n   macro avg     0.7111    0.6966    0.6979      1120\nweighted avg     0.7375    0.7839    0.7558      1120\n",
+    "inference_time_sec": 5.3132,
+    "inference_time_per_sample_ms": 6.6415,
+    "throughput_samples_per_sec": 150.57,
+    "num_test_samples": 800,
+    "total_params": 186200902,
+    "trainable_params": 186200902,
+    "model_size_mb": 710.304,
+    "checkpoint_path": "/kaggle/input/datasets/phctontrn/checkpoints-nlp/deberta_crf_unified_restaurants_run01_epoch33_val_f1_0.7277.pt",
+    "peak_gpu_memory_mb": 1906.6484
+  }
+}

@@ -1,0 +1,2 @@
+model,run_id,domain,span_f1,precision,recall,token_acc,loss,inference_time_sec,inference_time_per_sample_ms,throughput_samples_per_sec,total_params,trainable_params,model_size_mb,peak_gpu_memory_mb
+deberta_crf_unified,run01,restaurants,0.764808362369338,0.7465986394557823,0.7839285714285714,0.9577538507551967,0.22238166868686676,5.3132,6.6415,150.57,186200902,186200902,710.304,1906.6484

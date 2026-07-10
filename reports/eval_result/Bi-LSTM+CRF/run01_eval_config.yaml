@@ -1,0 +1,49 @@
+DATASET_NAME: dataset-nlp-semeval-2014
+data:
+  batch_size: 8
+  max_seq_len: 100
+  num_workers: 2
+  test_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/Bi-LSTM/restaurants_test_unified_word.csv
+  train_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/Bi-LSTM/restaurants_train_unified_word.csv
+  val_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/Bi-LSTM/restaurants_val_unified_word.csv
+domain: restaurants
+model: bilstm_unified
+model_params:
+  auxiliary_loss_weight: 0.5
+  bidirectional: true
+  class_weights:
+  - 0.1607
+  - 3.9471
+  - 9.4312
+  - 5.9943
+  - 10.0
+  - 6.0029
+  - 10.0
+  dropout: 0.5
+  embedding_dim: 300
+  embedding_path: /kaggle/input/datasets/greygoo/glove-840b/glove.840B.300d.txt
+  freeze_embedding: true
+  hidden_size: 256
+  label_smoothing: 0.1
+  num_attention_heads: 4
+  num_labels: 7
+  num_layers: 2
+  use_attention: true
+output:
+  checkpoint_dir: /kaggle/input/datasets/phctontrn/checkpoints-nlp
+  log_dir: /kaggle/working/outputs/logs/bilstm_unified/
+  result_dir: /kaggle/working/outputs/results/bilstm_unified/
+  run_id: run01
+  tensorboard_dir: /kaggle/working/outputs/logs/bilstm_unified/tensorboard/
+seed: 42
+training:
+  early_stopping_patience: 10
+  gradient_clip: 5.0
+  learning_rate: 0.002
+  lr_scheduler: reduce_on_plateau
+  lr_scheduler_factor: 0.5
+  lr_scheduler_patience: 2
+  num_epochs: 100
+  optimizer: adam
+  warmup_epochs: 0
+  weight_decay: 0.0001

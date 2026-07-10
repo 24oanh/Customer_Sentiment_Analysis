@@ -1,0 +1,51 @@
+DATASET_NAME: "dataset-nlp-semeval-2014"
+
+model: deberta_crf_unified
+domain: restaurants
+seed: 42
+
+data:
+  train_path: /kaggle/input/dataset-nlp-semeval-2014/unified/DeBERTa/restaurants_train_unified_wordpiece.csv
+  val_path: /kaggle/input/dataset-nlp-semeval-2014/unified/DeBERTa/restaurants_val_unified_wordpiece.csv
+  test_path: /kaggle/input/dataset-nlp-semeval-2014/unified/DeBERTa/restaurants_test_unified_wordpiece.csv
+  max_seq_len: 128
+  batch_size: 16
+  num_workers: 4
+
+model_params:
+  pretrained_model: microsoft/deberta-v3-base
+  num_labels: 7 # O, B-POS, I-POS, B-NEG, I-NEG, B-NEU , I-NEU
+  dropout: 0.2
+  hidden_dropout_prob: 0.2
+  use_attention: true
+  num_attention_heads: 8
+  label_smoothing: 0.0
+  class_weights: auto # tự tính từ training CSV, ghi lại vào config
+  use_focal_loss: true # true → dùng Focal Loss thay CE làm auxiliary loss
+  focal_gamma: 2.0 # γ focusing parameter (0=CE thuần, 2=mặc định focal)
+  auxiliary_loss_weight: 0 # loss = (1−α)·CRF + α·Focal, α=0.3
+  emission_scale: 1.0 # chia emissions cho gia tri nay truoc CRF, kiem soat bien do
+
+training:
+  num_epochs: 100
+  learning_rate: 2.0e-5
+  optimizer: adamw
+  weight_decay: 0.05
+  warmup_ratio: 0.2
+  gradient_clip: 1.0
+  gradient_accumulation_steps: 4
+  early_stopping_patience: 10
+  scheduler_type: cosine
+  use_llrd: true
+  llrd_decay: 0.95
+  use_amp: false
+  amp_dtype: bf16
+  lr_scheduler_factor: 0.5      # giảm LR còn 50%
+  lr_scheduler_patience: 3      # 3 epoch không cải thiện mới giảm
+  plateau_mode: max  
+output:
+  run_id: run_deberta_v3_base
+  checkpoint_dir: outputs/checkpoints/deberta_unified/
+  log_dir: outputs/logs/deberta_unified/
+  result_dir: outputs/results/deberta_unified/
+  tensorboard_dir: outputs/logs/deberta_unified/tensorboard/

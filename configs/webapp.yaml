@@ -1,0 +1,10 @@
+# Webapp ABSA Demo — đường dẫn model (relative to project root)
+config_path: outputs/active_configs/DeBerta+CRF/deberta_restaurants_active.yaml
+checkpoint_path: outputs/checkpoints/DeBerta+CRF/deberta_crf_unified_restaurants_run01_epoch33_val_f1_0.7277.pt
+
+# CRF baseline (tùy chọn): nếu có thì dùng inference thật thay mock
+crf_baseline_checkpoint_path: outputs/checkpoints/CRF_baseline/model.pkl
+
+# BiLSTM + Attention + CRF
+bilstm_config_path: outputs/active_configs/Bi-LSTM+CRF/bilstm_restaurants_active.yaml
+bilstm_checkpoint_path: outputs/checkpoints/Bi-LSTM+CRF/bilstm_unified_restaurants_run01_epoch05_val_f1_0.5880.pt

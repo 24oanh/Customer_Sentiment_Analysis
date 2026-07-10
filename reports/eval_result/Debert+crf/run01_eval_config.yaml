@@ -1,0 +1,51 @@
+DATASET_NAME: dataset-nlp-semeval-2014
+data:
+  batch_size: 32
+  max_seq_len: 128
+  num_workers: 4
+  test_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/DeBERTa/restaurants_test_unified_wordpiece.csv
+  train_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/DeBERTa/restaurants_train_unified_wordpiece.csv
+  val_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/DeBERTa/restaurants_val_unified_wordpiece.csv
+domain: restaurants
+model: deberta_crf_unified
+model_params:
+  auxiliary_loss_weight: 0.0
+  class_weights:
+  - 0.161
+  - 4.2014
+  - 7.3689
+  - 6.3804
+  - 10.0
+  - 6.3896
+  - 10.0
+  dropout: 0.2
+  emission_scale: 1.0
+  focal_gamma: 2.0
+  hidden_dropout_prob: 0.2
+  label_smoothing: 0.05
+  num_attention_heads: 8
+  num_labels: 7
+  pretrained_model: microsoft/deberta-v3-base
+  use_attention: true
+  use_focal_loss: true
+output:
+  checkpoint_dir: /kaggle/input/checkpoints-nlp
+  log_dir: /kaggle/working/outputs/logs/bert_unified/
+  result_dir: /kaggle/working/outputs/results/deberta_unified/
+  run_id: run01
+  tensorboard_dir: /kaggle/working/outputs/logs/bert_unified/tensorboard/
+seed: 42
+training:
+  amp_dtype: bf16
+  early_stopping_patience: 8
+  gradient_accumulation_steps: 4
+  gradient_clip: 1.0
+  learning_rate: 2.0e-05
+  llrd_decay: 0.95
+  num_epochs: 100
+  optimizer: adamw
+  scheduler_type: cosine
+  use_amp: false
+  use_llrd: true
+  warmup_ratio: 0.2
+  weight_decay: 0.05

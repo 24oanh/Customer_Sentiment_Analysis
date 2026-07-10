@@ -1,0 +1,19 @@
+DATASET_NAME: dataset-nlp-semeval-2014
+data:
+  test_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/shared/restaurants_test_shared.json
+  train_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/shared/restaurants_train_shared.json
+  val_path: /kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/shared/restaurants_val_shared.json
+domain: restaurants
+model: crf_baseline
+model_params:
+  algorithm: lbfgs
+  c1: 0.05
+  c2: 0.08
+  context_window: 3
+  max_iterations: 400
+output:
+  log_dir: /kaggle/working/outputs/logs/crf_baseline/
+  model_path: /kaggle/input/datasets/phctontrn/checkpoints-nlp/model.pkl
+  result_dir: /kaggle/working/outputs/results/crf_baseline/
+  run_id: run01
+seed: 42

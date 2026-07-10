@@ -1,0 +1,53 @@
+# ==============================================================
+# CONFIG KAGGLE — BiLSTM + Attention + CRF Unified (Restaurants)
+# Đường dẫn tuyệt đối cho môi trường Kaggle
+# ==============================================================
+
+DATASET_NAME: "dataset-nlp-semeval-2014" # <-- CHỈ CẦN ĐỔI DÒNG NÀY
+
+model: bilstm_unified
+domain: restaurants
+seed: 42
+
+data:
+  # File unified BIO (word-level) trong Kaggle dataset
+  train_path: /kaggle/input/dataset-nlp-semeval-2014/unified/restaurants_train_unified_word.csv
+  val_path: /kaggle/input/dataset-nlp-semeval-2014/unified/restaurants_val_unified_word.csv
+  test_path: /kaggle/input/dataset-nlp-semeval-2014/unified/restaurants_test_unified_word.csv
+  max_seq_len: 100
+  batch_size: 8
+  num_workers: 2
+
+model_params:
+  embedding_path: /kaggle/input/dataset-nlp-semeval-2014/glove.840B.300d.txt
+  embedding_dim: 300
+  hidden_size: 256
+  num_layers: 2
+  bidirectional: true
+  dropout: 0.8
+  num_labels: 7 # O, B-POS, I-POS, B-NEG, I-NEG, B-NEU, I-NEU
+  freeze_embedding: true
+  use_attention: true
+  num_attention_heads: 4
+  label_smoothing: 0.1
+  class_weights: auto # tự tính từ training CSV, ghi lại vào config
+  auxiliary_loss_weight: 0.15 # loss = (1−α)·CRF + α·CE — CRF chiếm 85%
+
+training:
+  num_epochs: 100
+  learning_rate: 1.0e-3
+  optimizer: adam
+  weight_decay: 1.0e-4
+  warmup_epochs: 3
+  early_stopping_patience: 15
+  lr_scheduler: reduce_on_plateau
+  lr_scheduler_patience: 4
+  lr_scheduler_factor: 0.5
+  gradient_clip: 5.0
+
+output:
+  run_id: run01
+  checkpoint_dir: /kaggle/working/outputs/checkpoints/bilstm_unified/
+  log_dir: /kaggle/working/outputs/logs/bilstm_unified/
+  result_dir: /kaggle/working/outputs/results/bilstm_unified/
+  tensorboard_dir: /kaggle/working/outputs/logs/bilstm_unified/tensorboard/

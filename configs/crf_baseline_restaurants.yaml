@@ -1,0 +1,29 @@
+# ==============================================================
+# CONFIG — CRF Baseline Unified (Aspect + Sentiment, Restaurants)
+# Baseline truyền thống — KHÔNG dùng deep learning
+# ==============================================================
+
+DATASET_NAME: "dataset-nlp-semeval-2014"
+
+model: crf_baseline
+domain: restaurants
+seed: 42
+
+data:
+  # Dùng shared JSON (word-level, chưa tokenize subword)
+  train_path: /kaggle/input/dataset-nlp-semeval-2014/unified/shared/restaurants_train_shared.json
+  val_path: /kaggle/input/dataset-nlp-semeval-2014/unified/shared/restaurants_val_shared.json
+  test_path: /kaggle/input/dataset-nlp-semeval-2014/unified/shared/restaurants_test_shared.json
+
+model_params:
+  c1: 0.05             # L1 regularization — giảm để giữ nhiều features hơn, cải thiện recall
+  c2: 0.08             # L2 regularization — giảm nhẹ để giảm over-penalize minority classes
+  max_iterations: 400  # Tăng để đảm bảo hội tụ đủ
+  context_window: 3    # Context window ±N — mở rộng để capture context xa hơn
+  algorithm: lbfgs     # Training algorithm
+
+output:
+  run_id: run01
+  model_path: /kaggle/working/outputs/checkpoints/crf_baseline/model.pkl
+  result_dir: /kaggle/working/outputs/results/crf_baseline/
+  log_dir: /kaggle/working/outputs/logs/crf_baseline/

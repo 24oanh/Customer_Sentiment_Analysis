@@ -1,0 +1,2 @@
+model,run_id,domain,span_f1,precision,recall,token_acc,loss,inference_time_sec,inference_time_per_sample_ms,throughput_samples_per_sec,total_params,trainable_params,model_size_mb,peak_gpu_memory_mb
+crf_baseline,run01,restaurants,0.4961165048543689,0.5430393198724761,0.45665773011617516,0.912594742783422,,1.5852,1.9815,504.67,,,2.2789,

@@ -1,0 +1,323 @@
+{% extends "base.html" %} {% block content %}
+
+<div class="page-header">
+  <h1>Giới thiệu dự án</h1>
+  <p class="subtitle">
+    Aspect-Based Sentiment Analysis (ABSA) — Phân tích cảm xúc theo từng khía cạnh
+  </p>
+</div>
+
+<!-- Project Overview -->
+<div class="card">
+  <div class="section-title">
+    <svg
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"
+      />
+    </svg>
+    Tổng quan dự án
+  </div>
+  <p style="color: var(--muted); line-height: 1.7">
+    Dự án triển khai <strong>Unified Aspect-Based Sentiment Analysis</strong>: từ một câu, hệ thống trả về các aspect (cụm từ) và sentiment (positive / negative / neutral) tương ứng trong <strong>một bước</strong>, mã hóa bằng schema BIO 7 nhãn.
+    Ba mô hình: <strong>CRF Baseline</strong> (hand-crafted features), <strong>Bi-LSTM + CRF</strong> (GloVe + LSTM), <strong>DeBERTa + CRF</strong> (transformer) — tất cả đều unified (trích xuất aspect + phân loại cảm xúc cùng lúc).
+  </p>
+
+  <div class="info-grid" style="margin-top: 20px">
+    <div class="info-item">
+      <div class="info-icon" style="background: #eff6ff">
+        <svg
+          width="20"
+          height="20"
+          fill="none"
+          stroke="#2563eb"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"
+          />
+        </svg>
+      </div>
+      <div class="info-label">Dataset</div>
+      <div class="info-val">SemEval 2014 Task 4</div>
+    </div>
+    <div class="info-item">
+      <div class="info-icon" style="background: #f0f9ff">
+        <svg width="20" height="20" fill="none" stroke="#0284c7" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+        </svg>
+      </div>
+      <div class="info-label">Domain</div>
+      <div class="info-val">Restaurants</div>
+    </div>
+    <div class="info-item">
+      <div class="info-icon" style="background: #ecfdf5">
+        <svg width="20" height="20" fill="none" stroke="#059669" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <div class="info-label">Nhãn Unified</div>
+      <div class="info-val">O, B-POS, I-POS, B-NEG, I-NEG, B-NEU, I-NEU</div>
+    </div>
+    <div class="info-item">
+      <div class="info-icon" style="background: #faf5ff">
+        <svg
+          width="20"
+          height="20"
+          fill="none"
+          stroke="#7c3aed"
+          viewBox="0 0 24 24"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"
+          />
+        </svg>
+      </div>
+      <div class="info-label">Framework</div>
+      <div class="info-val">PyTorch · HuggingFace</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PIPELINE (Unified — 1 bước) ───────────────────────────────────────── -->
+<div class="card" style="margin-top: 20px">
+  <div class="section-title">
+    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+    </svg>
+    Luồng Unified (Restaurants)
+  </div>
+  <p style="color: var(--muted); font-size: 13.5px; line-height: 1.7; margin-bottom: 20px">
+    Một mô hình nhận câu vào và trả về trực tiếp các span (aspect) kèm polarity (POS/NEG/NEU). Không tách riêng bước AE và ASC — nhãn BIO 7 lớp vừa đánh dấu vị trí vừa mang cảm xúc.
+  </p>
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; justify-content:center; margin-bottom:20px">
+    <div style="background:#f8fafc; border:1px solid var(--border); border-radius:10px; padding:14px 20px; text-align:center; min-width:130px">
+      <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin-bottom:6px">Đầu vào</div>
+      <div style="font-size:13.5px; font-weight:600; color:var(--text)">&ldquo;The food was<br>amazing…&rdquo;</div>
+    </div>
+    <svg width="24" height="24" fill="none" stroke="var(--muted)" viewBox="0 0 24 24" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    <div style="background:#ede9fe; border:1px solid #c4b5fd; border-radius:10px; padding:14px 20px; text-align:center; min-width:160px">
+      <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:#7c3aed; margin-bottom:6px">Unified (1 bước)</div>
+      <div style="font-size:13.5px; font-weight:700; color:#6d28d9">CRF / Bi-LSTM+CRF / DeBERTa+CRF</div>
+      <div style="font-size:11.5px; color:#7c3aed; margin-top:3px">Aspect + Sentiment (BIO 7 nhãn)</div>
+    </div>
+    <svg width="24" height="24" fill="none" stroke="var(--muted)" viewBox="0 0 24 24" style="flex-shrink:0"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+    <div style="background:#ecfdf5; border:1px solid #86efac; border-radius:10px; padding:14px 20px; text-align:center; min-width:130px">
+      <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:#059669; margin-bottom:6px">Đầu ra</div>
+      <div style="font-size:13px; font-weight:600; color:var(--text)">food → <span style="color:var(--positive)">Positive</span><br>service → <span style="color:var(--negative)">Negative</span></div>
+    </div>
+  </div>
+  <div style="background:#f8fafc; border:1px solid var(--border); border-radius:8px; padding:12px 16px; font-size:13px; color:var(--muted); font-family:monospace">
+    Token-level: O, B-POS, I-POS, B-NEG, I-NEG, B-NEU, I-NEU → gom span → (aspect, polarity). Metric: Span-level F1 (seqeval).
+  </div>
+</div>
+
+<!-- ── BA MÔ HÌNH UNIFIED ────────────────────────────────────────────────── -->
+<div style="margin-top: 20px">
+  <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); padding: 4px 4px 10px">
+    Ba mô hình Unified (Aspect + Sentiment, 7 nhãn BIO) — Restaurants
+  </div>
+  <div class="model-grid">
+    <!-- CRF Baseline -->
+    <div class="model-card crf-baseline">
+      <div class="model-card-header">
+        <div class="model-badge" style="background: #64748b">CRF</div>
+        <div>
+          <div class="model-name" style="color: #64748b">CRF Baseline</div>
+          <div class="model-desc">Traditional — Hand-crafted Features</div>
+        </div>
+      </div>
+      <ul class="feature-list">
+        <li><span class="dot" style="background: #64748b"></span>sklearn-crfsuite, không deep learning</li>
+        <li><span class="dot" style="background: #64748b"></span>Features: POS (NLTK), context window, morphological</li>
+        <li><span class="dot" style="background: #64748b"></span>Input: word-level từ shared JSON</li>
+        <li><span class="dot" style="background: #64748b"></span>Output: 7 nhãn BIO (O, B-POS, I-POS, …)</li>
+        <li><span class="dot" style="background: #64748b"></span>Train: CPU, nhanh</li>
+      </ul>
+      <div class="model-stat">
+        <span class="stat-label">Metric</span>
+        <span class="stat-val" style="color: #64748b">Span F1</span>
+      </div>
+    </div>
+    <!-- Bi-LSTM+CRF -->
+    <div class="model-card bilstm">
+      <div class="model-card-header">
+        <div class="model-badge" style="background: var(--primary)">BL</div>
+        <div>
+          <div class="model-name" style="color: var(--primary)">Bi-LSTM + Attention + CRF</div>
+          <div class="model-desc">GloVe + LSTM + CRF, 7 nhãn</div>
+        </div>
+      </div>
+      <ul class="feature-list">
+        <li><span class="dot" style="background: #2563eb"></span>Embedding: GloVe 300d</li>
+        <li><span class="dot" style="background: #2563eb"></span>Bi-LSTM (2 lớp) + Self-Attention → Linear → CRF</li>
+        <li><span class="dot" style="background: #2563eb"></span>Input: word-level CSV (unified/Bi-LSTM/)</li>
+        <li><span class="dot" style="background: #2563eb"></span>Output: 7 nhãn BIO, Viterbi decode</li>
+        <li><span class="dot" style="background: #2563eb"></span>Library: PyTorch, pytorch-crf</li>
+      </ul>
+      <div class="model-stat">
+        <span class="stat-label">Metric</span>
+        <span class="stat-val" style="color: var(--primary)">Span F1</span>
+      </div>
+    </div>
+    <!-- DeBERTa+CRF -->
+    <div class="model-card deberta-crf">
+      <div class="model-card-header">
+        <div class="model-badge" style="background: #7c3aed">DCRF</div>
+        <div>
+          <div class="model-name" style="color: #7c3aed">DeBERTa + CRF</div>
+          <div class="model-desc">Transformer + CRF, Focal Loss, LLRD</div>
+        </div>
+      </div>
+      <ul class="feature-list">
+        <li><span class="dot" style="background: #7c3aed"></span>Backbone: microsoft/deberta-v3-base</li>
+        <li><span class="dot" style="background: #7c3aed"></span>Optional multi-head attention → Linear → CRF</li>
+        <li><span class="dot" style="background: #7c3aed"></span>Input: wordpiece CSV (unified/DeBERTa/)</li>
+        <li><span class="dot" style="background: #7c3aed"></span>Focal Loss (auxiliary), label smoothing, LLRD</li>
+        <li><span class="dot" style="background: #7c3aed"></span>Output: 7 nhãn BIO, Span-level F1 (seqeval)</li>
+      </ul>
+      <div class="model-stat">
+        <span class="stat-label">Metric</span>
+        <span class="stat-val" style="color: #7c3aed">Span F1</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── PERFORMANCE ────────────────────────────────────────────────────────── -->
+<div class="card">
+  <div class="section-title">
+    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+    </svg>
+    Kết quả huấn luyện
+  </div>
+  <div style="overflow-x:auto">
+    <table style="width:100%; border-collapse:collapse; font-size:13.5px">
+      <thead>
+        <tr style="background:var(--bg)">
+          <th style="text-align:left; padding:10px 14px; font-weight:700; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid var(--border)">Mô hình</th>
+          <th style="text-align:center; padding:10px 14px; font-weight:700; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid var(--border)">Task</th>
+          <th style="text-align:center; padding:10px 14px; font-weight:700; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid var(--border)">Domain</th>
+          <th style="text-align:center; padding:10px 14px; font-weight:700; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid var(--border)">Metric</th>
+          <th style="text-align:center; padding:10px 14px; font-weight:700; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid var(--border)">Best Val Score</th>
+          <th style="text-align:center; padding:10px 14px; font-weight:700; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.05em; border-bottom:2px solid var(--border)">Epoch</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr style="border-bottom:1px solid var(--border)">
+          <td style="padding:11px 14px; font-weight:600; color:#64748b">CRF Baseline</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">Unified</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">Restaurants</td>
+          <td style="padding:11px 14px; text-align:center"><span style="background:#f1f5f9; color:#64748b; padding:2px 9px; border-radius:12px; font-size:12px; font-weight:600">Span F1</span></td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted); font-style:italic">—</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">—</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--border); background:rgba(37,99,235,.02)">
+          <td style="padding:11px 14px; font-weight:600; color:var(--primary)">Bi-LSTM + CRF</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">Unified</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">Restaurants</td>
+          <td style="padding:11px 14px; text-align:center"><span style="background:#eff6ff; color:#2563eb; padding:2px 9px; border-radius:12px; font-size:12px; font-weight:600">Span F1</span></td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted); font-style:italic">44.66%</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">—</td>
+        </tr>
+        <tr style="background:rgba(124,58,237,.02)">
+          <td style="padding:11px 14px; font-weight:600; color:#7c3aed">DeBERTa + CRF</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">Unified</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">Restaurants</td>
+          <td style="padding:11px 14px; text-align:center"><span style="background:#faf5ff; color:#7c3aed; padding:2px 9px; border-radius:12px; font-size:12px; font-weight:600">Span F1</span></td>
+          <td style="padding:11px 14px; text-align:center; font-weight:700; color:#7c3aed">72.77%</td>
+          <td style="padding:11px 14px; text-align:center; color:var(--muted)">33</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <p style="font-size:12px; color:var(--muted); margin-top:12px">* Kết quả trên tập validation. Metric: Span-level F1 (seqeval, có tính polarity).</p>
+</div>
+
+<!-- Team -->
+<div class="card" style="margin-top: 24px">
+  <div class="section-title">
+    <svg
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="2"
+        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+      />
+    </svg>
+    Nhóm thực hiện
+  </div>
+  <div class="team-grid">
+    <div class="team-card">
+      <div
+        class="team-avatar"
+        style="background: linear-gradient(135deg, #2563eb, #0ea5e9)"
+      >
+        N
+      </div>
+      <div class="team-info">
+        <div class="team-name">Nguyễn Thị Kim Oanh</div>
+        <div class="team-role">Bi-LSTM + CRF (Unified) · Dataset Processing</div>
+        <div class="team-id">MSSV: 23110372</div>
+      </div>
+    </div>
+    <div class="team-card">
+      <div
+        class="team-avatar"
+        style="background: linear-gradient(135deg, #0284c7, #38bdf8)"
+      >
+        T
+      </div>
+      <div class="team-info">
+        <div class="team-name">Trần Phúc Toàn</div>
+        <div class="team-role">DeBERTa+CRF · CRF Baseline · WebApp</div>
+        <div class="team-id">MSSV: 23110344</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="course-info">
+    <div class="course-row">
+      <span class="course-label">Giảng viên hướng dẫn</span>
+      <span class="course-val">ThS. Đoàn Minh Trí</span>
+    </div>
+    <div class="course-row">
+      <span class="course-label">Môn học</span>
+      <span class="course-val">Xử lý Ngôn ngữ Tự nhiên (NLP)</span>
+    </div>
+    <div class="course-row">
+      <span class="course-label">Học kỳ</span>
+      <span class="course-val">HK2 · Năm học 2025–2026</span>
+    </div>
+    <div class="course-row">
+      <span class="course-label">Trường</span>
+      <span class="course-val">Đại học Công nghệ Kỹ thuật TP.HCM</span>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

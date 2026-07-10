@@ -1,0 +1,55 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+.env
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Model outputs
+outputs/models/**/*.pt
+outputs/models/**/*.pth
+outputs/models/**/*.bin
+outputs/models/**/*.h5
+outputs/models/**/*.safetensors
+outputs/logs/**/*.log
+outputs/logs/**/events.out.*
+outputs/results/**/*.csv
+outputs/results/**/*.json
+
+# HuggingFace cache
+.cache/
+
+# Reports
+reports/figures/*.png
+reports/figures/*.jpg
+reports/figures/*.pdf
+
+
+# Data
+data/external/*
+
+docs/Sin's_docs/*
+
+#output
+outputs/*

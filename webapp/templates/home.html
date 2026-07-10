@@ -1,0 +1,657 @@
+{% extends "base.html" %} {% block content %}
+
+<div class="page-header">
+  <h1>Phân tích Cảm xúc theo Khía cạnh</h1>
+  <p class="subtitle">
+    Nhập câu văn — pipeline <strong>DeBERTa+CRF</strong> (unified) trích xuất aspect + sentiment;
+    so sánh với <strong>Bi-LSTM+Attention</strong> và <strong>CRF baseline</strong>.
+  </p>
+</div>
+
+<!-- ── INPUT FORM ─────────────────────────────────────────────────────────── -->
+<div class="card">
+  <form method="POST" id="analysisForm">
+    <div class="form-group">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+        <label for="sentence" style="margin-bottom:0">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 6h16M4 12h16M4 18h7"/>
+          </svg>
+          Câu văn (Sentence)
+        </label>
+        <button type="button" id="translateBtn" onclick="translateVI()"
+          style="display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border:1px solid var(--border);border-radius:8px;background:white;font-size:12.5px;font-weight:600;color:var(--primary);cursor:pointer;transition:all .2s ease"
+          onmouseover="this.style.background='#eff6ff';this.style.borderColor='var(--primary)'"
+          onmouseout="this.style.background='white';this.style.borderColor='var(--border)'">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+          </svg>
+          Dịch VI→EN
+        </button>
+      </div>
+      <textarea
+        id="sentence"
+        name="sentence"
+        rows="3"
+        placeholder="Ví dụ: The food was great but the service was terrible. — hoặc nhập tiếng Việt rồi bấm Dịch VI→EN"
+        class="form-control"
+      >{{ sentence or '' }}</textarea>
+      <!-- Banner hiển thị câu gốc tiếng Việt sau khi dịch -->
+      <div id="viBanner" style="display:none;margin-top:8px;padding:8px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12.5px;color:#1d4ed8;display:none;align-items:flex-start;gap:8px">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+        </svg>
+        <span>Đã dịch từ tiếng Việt:&nbsp;<em id="viOriginalText" style="font-style:normal;font-weight:600"></em></span>
+        <button type="button" onclick="clearTranslation()" title="Xóa bản dịch"
+          style="margin-left:auto;background:none;border:none;color:#6b7280;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;flex-shrink:0">✕</button>
+      </div>
+      <!-- Hidden field gửi câu gốc tiếng Việt lên server -->
+      <input type="hidden" name="translated_from" id="translatedFromInput" value="">
+    </div>
+
+    <div class="form-actions">
+      <button class="btn" type="submit" id="submitBtn">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+        </svg>
+        Phân tích
+      </button>
+      <button class="btn btn-outline" type="button" onclick="clearForm()">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        Xóa
+      </button>
+    </div>
+
+    <!-- Example sentences: bấm vào lấy ngẫu nhiên từ test set 2016 theo khía cạnh / sắc thái -->
+    <div class="examples">
+      <div class="examples-title">Ví dụ nhanh (test set 2016, lấy ngẫu nhiên theo khía cạnh / sắc thái):</div>
+      <div class="example-chips">
+        {% for ex in (example_buttons or []) %}
+        <button type="button" class="chip" data-criteria="{{ ex.criteria }}" onclick="fetchExample(this)">{{ ex.label }}</button>
+        {% endfor %}
+        {% if not example_buttons %}
+        <button type="button" class="chip" data-criteria="positive" onclick="fetchExample(this)">Positive</button>
+        <button type="button" class="chip" data-criteria="negative" onclick="fetchExample(this)">Negative</button>
+        <button type="button" class="chip" data-criteria="neutral" onclick="fetchExample(this)">Neutral</button>
+        <button type="button" class="chip" data-criteria="multi" onclick="fetchExample(this)">Multi-aspect</button>
+        <button type="button" class="chip" data-criteria="multi_sentiment" onclick="fetchExample(this)">Multi-aspect-sentiment</button>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Loading overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display: none">
+      <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Đang phân tích...</div>
+        <div class="loading-subtext">Cái gì cũng từ từ cho người ta xử lý chớ...</div>
+      </div>
+    </div>
+  </form>
+</div>
+
+{% if result %}
+
+{% if not result.ok %}
+<!-- ── ERROR ──────────────────────────────────────────────────────────────── -->
+<div class="card" style="border-left: 4px solid var(--negative);">
+  <div class="error-msg"><strong>Lỗi pipeline:</strong> {{ result.error }}</div>
+</div>
+
+{% else %}
+
+<!-- ── PIPELINE HEADER ────────────────────────────────────────────────────── -->
+<div class="card pipeline-header-card">
+  <div class="pipeline-meta">
+    <div class="pipeline-sentence">"{{ sentence }}"</div>
+    {% if translated_from %}
+    <div style="margin-top:8px">
+      <span style="display:inline-flex;align-items:center;gap:7px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;padding:5px 12px;font-size:12.5px;font-weight:500;color:#1d4ed8">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;opacity:.75">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+        </svg>
+        Tiếng Việt:&nbsp;<span style="font-weight:700">"{{ translated_from }}"</span>
+      </span>
+    </div>
+    {% endif %}
+    <div class="pipeline-stats">
+      <span class="pstat">
+        <span class="pstat-label">DeBERTa+CRF</span>
+        <span class="pstat-val">{{ result.crf_ms }} ms</span>
+      </span>
+      <span class="pstat-sep">·</span>
+      <span class="pstat">
+        <span class="pstat-label">Aspect</span>
+        <span class="pstat-val">{{ result.predictions | length }}</span>
+      </span>
+      <span class="pstat-sep">·</span>
+      <span class="pstat">
+        <span class="pstat-label">Tổng</span>
+        <span class="pstat-val">{{ result.total_ms }} ms</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Tagged sentence -->
+  <div class="section-label">Câu đã gán nhãn (BIO)</div>
+  <div class="tagged-sentence">
+    {% for item in result.tagged_words %}
+      {% if item.tag == "B-ASP" %}
+        <span class="tag-word tag-b-asp" title="B-ASP">{{ item.word }}</span>
+      {% elif item.tag == "I-ASP" %}
+        <span class="tag-word tag-i-asp" title="I-ASP">{{ item.word }}</span>
+      {% else %}
+        <span class="tag-word">{{ item.word }}</span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <div class="tag-legend" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <span class="legend-item">
+      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:rgba(2,132,199,0.18);border:1px solid rgba(2,132,199,0.45);vertical-align:middle;"></span>B-ASP
+    </span>
+    <span class="legend-item">
+      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:rgba(2,132,199,0.10);border:1px solid rgba(2,132,199,0.30);vertical-align:middle;"></span>I-ASP
+    </span>
+    <form method="POST" action="/xai" style="display:inline;margin:0;padding:0" id="xaiLinkForm">
+      <input type="hidden" name="sentence" value="{{ sentence }}">
+      <button type="submit" class="xai-link-btn" title="Xem giải thích XAI cho câu này">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+        </svg>
+        xAI →
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- ── NO ASPECTS FOUND ───────────────────────────────────────────────────── -->
+{% if result.predictions | length == 0 %}
+<div class="card" style="text-align:center; padding: 40px;">
+  <div style="font-size: 2rem; margin-bottom: 12px;"></div>
+  <div style="font-weight: 600; color: var(--text); margin-bottom: 6px;">Không tìm thấy aspect nào</div>
+  <div style="font-size: 13px; color: var(--muted);">DeBERTa+CRF không phát hiện aspect (B-ASP / I-ASP) trong câu này.</div>
+</div>
+
+{% else %}
+
+<!-- ── PER-ASPECT RESULT CARDS ────────────────────────────────────────────── -->
+<div class="section-label" style="margin: 0 0 12px;">Kết quả phân tích từng aspect</div>
+
+{% for pred in result.predictions %}
+{% set dc = pred.deberta_crf %}
+{% set bl = pred.bilstm %}
+{% set cb = pred.crf_baseline %}
+<div class="card aspect-result-card">
+
+  <div class="aspect-title-bar">
+    <span class="aspect-index">#{{ loop.index }}</span>
+    <span class="aspect-name">{{ pred.aspect }}</span>
+    {% if pred.crf_confidence is not none %}
+    <span class="crf-conf-badge" title="DeBERTa+CRF extraction confidence">
+      <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="opacity:.75">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+          d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+      </svg>
+      CRF&nbsp;<span style="font-weight:800">{{ "%.1f"|format(pred.crf_confidence * 100) }}%</span>
+    </span>
+    {% endif %}
+    {# Badges showing which models detected this aspect #}
+    <span class="found-by-badges" style="display:inline-flex;gap:4px;margin-left:auto">
+      <span class="found-badge" style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;{% if dc %}background:#dbeafe;color:#1d4ed8{% else %}background:#f1f5f9;color:#94a3b8;text-decoration:line-through{% endif %}">DC</span>
+      <span class="found-badge" style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;{% if bl %}background:#ede9fe;color:#6d28d9{% else %}background:#f1f5f9;color:#94a3b8;text-decoration:line-through{% endif %}">BL</span>
+      <span class="found-badge" style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;{% if cb %}background:#f1f5f9;color:#475569{% else %}background:#f1f5f9;color:#94a3b8;text-decoration:line-through{% endif %}">CRF</span>
+    </span>
+  </div>
+
+  <div class="model-grid" style="margin-top: 0.75rem;">
+
+    <!-- 1. DeBERTa+CRF -->
+    {% if dc %}
+    <div class="inner-model-panel">
+      <div class="inner-model-header">
+        <div class="model-badge-sm" style="background:#0284c7">DC</div>
+        <div>
+          <div class="inner-model-name">DeBERTa+CRF</div>
+          <div class="inner-model-desc">Unified Extraction + Sentiment</div>
+        </div>
+      </div>
+      <div class="polarity-display polarity-{{ dc.polarity | lower }}">
+        <div class="polarity-label">Kết quả</div>
+        <div class="polarity-value">{{ dc.polarity }}</div>
+        <div class="polarity-conf">{{ "%.1f"|format(dc.confidence * 100) }}% confidence</div>
+      </div>
+      <div class="score-bars">
+        <div class="score-row">
+          <span class="score-key positive">Pos</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill positive" style="width: {{ "%.1f"|format(dc.score_positive * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(dc.score_positive * 100) }}%</span>
+        </div>
+        <div class="score-row">
+          <span class="score-key negative">Neg</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill negative" style="width: {{ "%.1f"|format(dc.score_negative * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(dc.score_negative * 100) }}%</span>
+        </div>
+        <div class="score-row">
+          <span class="score-key neutral">Neu</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill neutral" style="width: {{ "%.1f"|format(dc.score_neutral * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(dc.score_neutral * 100) }}%</span>
+        </div>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label">Thời gian</span>
+        <span class="meta-value time-val">{{ dc.time_ms }} ms</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="inner-model-panel panel-not-detected">
+      <div class="inner-model-header">
+        <div class="model-badge-sm" style="background:#0284c7">DC</div>
+        <div>
+          <div class="inner-model-name">DeBERTa+CRF</div>
+          <div class="inner-model-desc">Unified Extraction + Sentiment</div>
+        </div>
+      </div>
+      <div class="not-detected-content">
+        <div class="not-detected-icon">✗</div>
+        <div class="not-detected-title">Không phát hiện</div>
+        <div class="not-detected-sub">Model không trích xuất aspect này</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 2. Bi-LSTM + Attention -->
+    {% if bl %}
+    <div class="inner-model-panel{% if not bilstm_active %} panel-mock{% endif %}">
+      <div class="inner-model-header">
+        <div class="model-badge-sm" style="background:var(--primary)">BL</div>
+        <div>
+          <div class="inner-model-name">Bi-LSTM + Attention</div>
+          <div class="inner-model-desc">GloVe · Attention Mechanism</div>
+        </div>
+        {% if not bilstm_active %}
+        <span class="mock-badge">mock</span>
+        {% endif %}
+      </div>
+      {% if not bilstm_active %}
+      <div class="mock-overlay">
+        <div class="mock-icon"></div>
+        <div class="mock-title">Sẽ được tích hợp sau</div>
+        <div class="mock-sub">Hiện đang hiển thị dữ liệu mẫu</div>
+      </div>
+      {% endif %}
+      <div class="polarity-display polarity-{{ bl.polarity | lower }}"{% if not bilstm_active %} style="opacity:0.35;pointer-events:none"{% endif %}>
+        <div class="polarity-label">Kết quả</div>
+        <div class="polarity-value">{{ bl.polarity }}</div>
+        <div class="polarity-conf">{{ "%.1f"|format(bl.confidence * 100) }}% confidence</div>
+      </div>
+      <div class="score-bars"{% if not bilstm_active %} style="opacity:0.35"{% endif %}>
+        <div class="score-row">
+          <span class="score-key positive">Pos</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill positive" style="width: {{ "%.1f"|format(bl.score_positive * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(bl.score_positive * 100) }}%</span>
+        </div>
+        <div class="score-row">
+          <span class="score-key negative">Neg</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill negative" style="width: {{ "%.1f"|format(bl.score_negative * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(bl.score_negative * 100) }}%</span>
+        </div>
+        <div class="score-row">
+          <span class="score-key neutral">Neu</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill neutral" style="width: {{ "%.1f"|format(bl.score_neutral * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(bl.score_neutral * 100) }}%</span>
+        </div>
+      </div>
+      <div class="meta-row"{% if not bilstm_active %} style="opacity:0.35"{% endif %}>
+        <span class="meta-label">Thời gian</span>
+        <span class="meta-value time-val">{{ bl.time_ms }} ms</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="inner-model-panel panel-not-detected">
+      <div class="inner-model-header">
+        <div class="model-badge-sm" style="background:var(--primary)">BL</div>
+        <div>
+          <div class="inner-model-name">Bi-LSTM + Attention</div>
+          <div class="inner-model-desc">GloVe · Attention Mechanism</div>
+        </div>
+      </div>
+      <div class="not-detected-content">
+        <div class="not-detected-icon">✗</div>
+        <div class="not-detected-title">Không phát hiện</div>
+        <div class="not-detected-sub">Model không trích xuất aspect này</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- 3. CRF Baseline -->
+    {% if cb %}
+    <div class="inner-model-panel{% if not crf_baseline_active %} panel-mock{% endif %}">
+      <div class="inner-model-header">
+        <div class="model-badge-sm" style="background:#64748b">CRF</div>
+        <div>
+          <div class="inner-model-name">CRF Baseline</div>
+          <div class="inner-model-desc">Hand-crafted features · LBFGS</div>
+        </div>
+        {% if not crf_baseline_active %}
+        <span class="mock-badge">mock</span>
+        {% endif %}
+      </div>
+      {% if not crf_baseline_active %}
+      <div class="mock-overlay">
+        <div class="mock-icon"></div>
+        <div class="mock-title">Sẽ được tích hợp sau</div>
+        <div class="mock-sub">Hiện đang hiển thị dữ liệu mẫu</div>
+      </div>
+      {% endif %}
+      <div class="polarity-display polarity-{{ cb.polarity | lower }}"{% if not crf_baseline_active %} style="opacity:0.35;pointer-events:none"{% endif %}>
+        <div class="polarity-label">Kết quả</div>
+        <div class="polarity-value">{{ cb.polarity }}</div>
+        <div class="polarity-conf">{{ "%.1f"|format(cb.confidence * 100) }}% confidence</div>
+      </div>
+      <div class="score-bars"{% if not crf_baseline_active %} style="opacity:0.35"{% endif %}>
+        <div class="score-row">
+          <span class="score-key positive">Pos</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill positive" style="width: {{ "%.1f"|format(cb.score_positive * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(cb.score_positive * 100) }}%</span>
+        </div>
+        <div class="score-row">
+          <span class="score-key negative">Neg</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill negative" style="width: {{ "%.1f"|format(cb.score_negative * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(cb.score_negative * 100) }}%</span>
+        </div>
+        <div class="score-row">
+          <span class="score-key neutral">Neu</span>
+          <div class="score-bar-bg">
+            <div class="score-bar-fill neutral" style="width: {{ "%.1f"|format(cb.score_neutral * 100) }}%"></div>
+          </div>
+          <span class="score-pct">{{ "%.1f"|format(cb.score_neutral * 100) }}%</span>
+        </div>
+      </div>
+      <div class="meta-row"{% if not crf_baseline_active %} style="opacity:0.35"{% endif %}>
+        <span class="meta-label">Thời gian</span>
+        <span class="meta-value time-val">{{ cb.time_ms }} ms</span>
+      </div>
+    </div>
+    {% else %}
+    <div class="inner-model-panel panel-not-detected">
+      <div class="inner-model-header">
+        <div class="model-badge-sm" style="background:#64748b">CRF</div>
+        <div>
+          <div class="inner-model-name">CRF Baseline</div>
+          <div class="inner-model-desc">Hand-crafted features · LBFGS</div>
+        </div>
+      </div>
+      <div class="not-detected-content">
+        <div class="not-detected-icon">✗</div>
+        <div class="not-detected-title">Không phát hiện</div>
+        <div class="not-detected-sub">Model không trích xuất aspect này</div>
+      </div>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endfor %}
+
+<!-- ── SUMMARY CHART ──────────────────────────────────────────────────────── -->
+{% set dc_predictions = result.predictions | selectattr("deberta_crf") | list %}
+{% if dc_predictions | length > 0 %}
+<div class="card chart-card">
+  <div class="chart-card-header">
+    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+    </svg>
+    DeBERTa+CRF — Phân phối xác suất theo aspect
+  </div>
+  <div class="chart-wrapper chart-wrapper-fixed">
+    <canvas id="summaryChart"></canvas>
+  </div>
+</div>
+
+<script>
+(function() {
+  const labels  = [{% for p in dc_predictions %}"{{ p.aspect }}"{% if not loop.last %},{% endif %}{% endfor %}];
+  const posData = [{% for p in dc_predictions %}{{ "%.4f"|format(p.deberta_crf.score_positive) }}{% if not loop.last %},{% endif %}{% endfor %}];
+  const negData = [{% for p in dc_predictions %}{{ "%.4f"|format(p.deberta_crf.score_negative) }}{% if not loop.last %},{% endif %}{% endfor %}];
+  const neuData = [{% for p in dc_predictions %}{{ "%.4f"|format(p.deberta_crf.score_neutral) }}{% if not loop.last %},{% endif %}{% endfor %}];
+
+  new Chart(document.getElementById('summaryChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Positive', data: posData, backgroundColor: 'rgba(34,197,94,0.75)', borderColor: '#16a34a', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Negative', data: negData, backgroundColor: 'rgba(239,68,68,0.75)', borderColor: '#dc2626', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Neutral',  data: neuData, backgroundColor: 'rgba(148,163,184,0.75)', borderColor: '#64748b', borderWidth: 1.5, borderRadius: 4 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${(c.raw*100).toFixed(1)}%` } },
+      },
+      scales: {
+        x: { stacked: true, ticks: { font: { size: 12 } }, grid: { display: false } },
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          max: 1,
+          ticks: { callback: v => (v*100).toFixed(0)+'%', font: { size: 11 } },
+          grid: { color: '#e2e8f0' },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endif %}
+
+<!-- Bi-LSTM + Attention summary chart -->
+{% set bl_predictions = result.predictions | selectattr("bilstm") | list %}
+{% if bl_predictions | length > 0 %}
+<div class="card chart-card">
+  <div class="chart-card-header">
+    <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+    </svg>
+    Bi-LSTM + Attention — Phân phối xác suất theo aspect
+  </div>
+  <div class="chart-wrapper chart-wrapper-fixed">
+    <canvas id="bilstmSummaryChart"></canvas>
+  </div>
+</div>
+
+<script>
+(function() {
+  const labels  = [{% for p in bl_predictions %}"{{ p.aspect }}"{% if not loop.last %},{% endif %}{% endfor %}];
+  const posData = [{% for p in bl_predictions %}{{ "%.4f"|format(p.bilstm.score_positive) }}{% if not loop.last %},{% endif %}{% endfor %}];
+  const negData = [{% for p in bl_predictions %}{{ "%.4f"|format(p.bilstm.score_negative) }}{% if not loop.last %},{% endif %}{% endfor %}];
+  const neuData = [{% for p in bl_predictions %}{{ "%.4f"|format(p.bilstm.score_neutral) }}{% if not loop.last %},{% endif %}{% endfor %}];
+
+  new Chart(document.getElementById('bilstmSummaryChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Positive', data: posData, backgroundColor: 'rgba(34,197,94,0.75)', borderColor: '#16a34a', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Negative', data: negData, backgroundColor: 'rgba(239,68,68,0.75)', borderColor: '#dc2626', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Neutral',  data: neuData, backgroundColor: 'rgba(148,163,184,0.75)', borderColor: '#64748b', borderWidth: 1.5, borderRadius: 4 },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${(c.raw*100).toFixed(1)}%` } },
+      },
+      scales: {
+        x: { stacked: true, ticks: { font: { size: 12 } }, grid: { display: false } },
+        y: {
+          stacked: true,
+          beginAtZero: true,
+          max: 1,
+          ticks: { callback: v => (v*100).toFixed(0)+'%', font: { size: 11 } },
+          grid: { color: '#e2e8f0' },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endif %}
+
+{% endif %}{# /predictions length #}
+{% endif %}{# /result.ok #}
+{% endif %}{# /result #}
+
+<script>
+  function fillExample(sentence) {
+    document.getElementById('sentence').value = sentence;
+    clearTranslation();
+  }
+
+  async function fetchExample(btn) {
+    var criteria = btn.getAttribute('data-criteria');
+    if (!criteria) return;
+    var origText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '...';
+    try {
+      var res = await fetch('/api/example?criteria=' + encodeURIComponent(criteria));
+      var data = await res.json();
+      if (data.ok && data.sentence) {
+        fillExample(data.sentence);
+      }
+    } catch (e) {}
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+
+  function clearForm() {
+    document.getElementById('sentence').value = '';
+    clearTranslation();
+    window.location.href = window.location.pathname;
+  }
+
+  function clearTranslation() {
+    document.getElementById('translatedFromInput').value = '';
+    document.getElementById('viOriginalText').textContent = '';
+    const banner = document.getElementById('viBanner');
+    banner.style.display = 'none';
+  }
+
+  // Reset translation state when user manually edits textarea
+  document.addEventListener('DOMContentLoaded', function() {
+    const ta = document.getElementById('sentence');
+    if (ta) {
+      ta.addEventListener('input', function() {
+        if (document.getElementById('translatedFromInput').value) {
+          clearTranslation();
+        }
+      });
+    }
+  });
+
+  async function translateVI() {
+    const btn = document.getElementById('translateBtn');
+    const ta  = document.getElementById('sentence');
+    const text = ta.value.trim();
+    if (!text) {
+      ta.focus();
+      ta.placeholder = 'Vui lòng nhập câu tiếng Việt trước!';
+      setTimeout(() => { ta.placeholder = 'Ví dụ: The food was great but the service was terrible. — hoặc nhập tiếng Việt rồi bấm Dịch VI→EN'; }, 2000);
+      return;
+    }
+    // Loading state
+    const origHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" style="animation:spin .8s linear infinite"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Đang dịch…';
+
+    try {
+      const res  = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      const json = await res.json();
+      if (json.ok && json.original) {
+        const engineLabel = json.engine === 'perplexity' ? 'Perplexity' : 'Google';
+        const engineColor = json.engine === 'perplexity' ? '#7c3aed' : '#1d4ed8';
+        const engineBg    = json.engine === 'perplexity' ? '#ede9fe'  : '#dbeafe';
+        const badge = `<span style="display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:700;background:${engineBg};color:${engineColor}">${engineLabel}</span>`;
+        document.getElementById('translatedFromInput').value = text;
+        document.getElementById('viOriginalText').innerHTML  = badge + ' &nbsp;"' + text + '"';
+        ta.value = json.translated;
+        const banner = document.getElementById('viBanner');
+        banner.style.display = 'flex';
+      } else if (json.ok && !json.original) {
+        alert('Văn bản không cần dịch hoặc đã là tiếng Anh.');
+      } else {
+        alert('Không thể dịch: ' + (json.error || 'Lỗi không xác định'));
+      }
+    } catch (e) {
+      alert('Lỗi kết nối dịch thuật. Vui lòng kiểm tra mạng và thử lại.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = origHTML;
+    }
+  }
+
+  document.getElementById('analysisForm').addEventListener('submit', function (e) {
+    const sentence = document.getElementById('sentence').value.trim();
+    if (!sentence) {
+      e.preventDefault();
+      alert('Vui lòng nhập câu văn!');
+      return;
+    }
+    const overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'flex';
+    const btn = document.getElementById('submitBtn');
+    if (btn) { btn.disabled = true; btn.style.opacity = '0.6'; }
+  });
+
+  // XAI link button — show loading overlay
+  var xaiForm = document.getElementById('xaiLinkForm');
+  if (xaiForm) {
+    xaiForm.addEventListener('submit', function () {
+      var overlay = document.getElementById('loadingOverlay');
+      if (overlay) {
+        overlay.querySelector('.loading-text').textContent = 'Đang phân tích XAI';
+        overlay.querySelector('.loading-subtext').textContent = 'LIME + SHAP cần chạy nhiều lần perturbation, xin chờ chút...';
+        overlay.style.display = 'flex';
+      }
+    });
+  }
+</script>
+
+{% endblock %}

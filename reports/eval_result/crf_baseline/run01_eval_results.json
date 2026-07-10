@@ -1,0 +1,113 @@
+{
+  "run_id": "run01",
+  "model": "crf_baseline",
+  "domain": "restaurants",
+  "timestamp": "2026-03-08T04:41:58",
+  "config": {
+    "seed": 42,
+    "test_path": "/kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/shared/restaurants_test_shared.json",
+    "algorithm": "lbfgs",
+    "c1": 0.05,
+    "c2": 0.08,
+    "context_window": 3,
+    "max_iterations": 400
+  },
+  "metrics": {
+    "span_f1": 0.4961165048543689,
+    "precision": 0.5430393198724761,
+    "recall": 0.45665773011617516,
+    "token_acc": 0.912594742783422,
+    "exact_match": 0.45375,
+    "inference_time_sec": 1.5852,
+    "inference_time_per_sample_ms": 1.9815,
+    "throughput_samples_per_sec": 504.67,
+    "num_test_samples": 800,
+    "model_size_mb": 2.2789,
+    "model_path": "/kaggle/input/datasets/phctontrn/checkpoints-nlp/model.pkl",
+    "f1": 0.4961165048543689,
+    "f1_pos": 0.5928623452294247,
+    "precision_pos": 0.6310077519379845,
+    "recall_pos": 0.5590659340659341,
+    "f1_neg": 0.3542857142857143,
+    "precision_neg": 0.4025974025974026,
+    "recall_neg": 0.3163265306122449,
+    "f1_neu": 0.24925816023738875,
+    "precision_neu": 0.29577464788732394,
+    "recall_neu": 0.2153846153846154,
+    "confusion_matrix": [
+      [
+        10556,
+        65,
+        66,
+        21,
+        13,
+        23,
+        21
+      ],
+      [
+        172,
+        440,
+        19,
+        43,
+        6,
+        44,
+        4
+      ],
+      [
+        90,
+        32,
+        193,
+        4,
+        18,
+        4,
+        10
+      ],
+      [
+        65,
+        45,
+        1,
+        64,
+        0,
+        19,
+        2
+      ],
+      [
+        31,
+        1,
+        8,
+        2,
+        5,
+        1,
+        4
+      ],
+      [
+        60,
+        58,
+        8,
+        19,
+        2,
+        46,
+        2
+      ],
+      [
+        33,
+        4,
+        49,
+        1,
+        9,
+        5,
+        14
+      ]
+    ],
+    "confusion_labels": [
+      "O",
+      "B-POS",
+      "I-POS",
+      "B-NEG",
+      "I-NEG",
+      "B-NEU",
+      "I-NEU"
+    ],
+    "per_type_report": "              precision    recall  f1-score   support\n\n         NEG     0.4026    0.3163    0.3543       196\n         NEU     0.2958    0.2154    0.2493       195\n         POS     0.6310    0.5591    0.5929       728\n\n   micro avg     0.5430    0.4567    0.4961      1119\n   macro avg     0.4431    0.3636    0.3988      1119\nweighted avg     0.5326    0.4567    0.4912      1119\n"
+  }
+}

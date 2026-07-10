@@ -1,0 +1,136 @@
+{
+  "run_id": "run01",
+  "model": "bilstm_unified",
+  "domain": "restaurants",
+  "timestamp": "2026-03-08T10:37:49",
+  "config": {
+    "seed": 42,
+    "device": "cuda",
+    "test_path": "/kaggle/input/datasets/phctontrn/dataset-nlp-semeval-2014/Bi-LSTM/restaurants_test_unified_word.csv",
+    "batch_size": 8,
+    "max_seq_len": 100,
+    "auxiliary_loss_weight": 0.5,
+    "bidirectional": true,
+    "class_weights": [
+      0.1607,
+      3.9471,
+      9.4312,
+      5.9943,
+      10.0,
+      6.0029,
+      10.0
+    ],
+    "dropout": 0.5,
+    "embedding_dim": 300,
+    "embedding_path": "/kaggle/input/datasets/greygoo/glove-840b/glove.840B.300d.txt",
+    "freeze_embedding": true,
+    "hidden_size": 256,
+    "label_smoothing": 0.1,
+    "num_attention_heads": 4,
+    "num_labels": 7,
+    "num_layers": 2,
+    "use_attention": true
+  },
+  "metrics": {
+    "loss": 1.4883634376525878,
+    "span_f1": 0.5952606635071089,
+    "precision": 0.6324269889224572,
+    "recall": 0.5622202327663384,
+    "token_acc": 0.93138203515562,
+    "exact_match": 0.5475,
+    "f1": 0.5952606635071089,
+    "f1_pos": 0.675981370592149,
+    "precision_pos": 0.6537966537966537,
+    "recall_pos": 0.699724517906336,
+    "f1_neg": 0.4694533762057878,
+    "precision_neg": 0.6347826086956522,
+    "recall_neg": 0.37244897959183676,
+    "f1_neu": 0.3175675675675676,
+    "precision_neu": 0.46534653465346537,
+    "recall_neu": 0.24102564102564103,
+    "confusion_matrix": [
+      [
+        10671,
+        69,
+        5,
+        8,
+        3,
+        9,
+        0
+      ],
+      [
+        135,
+        549,
+        16,
+        11,
+        0,
+        15,
+        0
+      ],
+      [
+        140,
+        29,
+        179,
+        0,
+        0,
+        2,
+        3
+      ],
+      [
+        52,
+        45,
+        0,
+        77,
+        1,
+        21,
+        0
+      ],
+      [
+        23,
+        3,
+        6,
+        2,
+        16,
+        0,
+        2
+      ],
+      [
+        53,
+        74,
+        1,
+        17,
+        1,
+        49,
+        0
+      ],
+      [
+        46,
+        8,
+        43,
+        0,
+        3,
+        5,
+        10
+      ]
+    ],
+    "confusion_labels": [
+      "O",
+      "B-POS",
+      "I-POS",
+      "B-NEG",
+      "I-NEG",
+      "B-NEU",
+      "I-NEU"
+    ],
+    "per_type_report": "              precision    recall  f1-score   support\n\n         NEG     0.6348    0.3724    0.4695       196\n         NEU     0.4653    0.2410    0.3176       195\n         POS     0.6538    0.6997    0.6760       726\n\n   micro avg     0.6324    0.5622    0.5953      1117\n   macro avg     0.5846    0.4377    0.4877      1117\nweighted avg     0.6176    0.5622    0.5772      1117\n",
+    "inference_time_sec": 4.7987,
+    "inference_time_per_sample_ms": 5.9983,
+    "throughput_samples_per_sec": 166.71,
+    "num_test_samples": 800,
+    "total_params": 5494046,
+    "trainable_params": 3775046,
+    "model_size_mb": 20.9582,
+    "checkpoint_path": "/kaggle/input/datasets/phctontrn/checkpoints-nlp/bilstm_unified_restaurants_run01_epoch05_val_f1_0.5880.pt",
+    "peak_gpu_memory_mb": 130.3159
+  }
+}

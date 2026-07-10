@@ -1,0 +1,16 @@
+torch
+torchvision
+transformers
+datasets
+sentencepiece
+scikit-learn
+pandas
+numpy
+matplotlib
+seaborn
+lxml
+tqdm
+tensorboard
+flask
+nltk
+apify-client

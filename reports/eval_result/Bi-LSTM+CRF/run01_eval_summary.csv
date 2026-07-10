@@ -1,0 +1,2 @@
+model,run_id,domain,span_f1,precision,recall,token_acc,loss,inference_time_sec,inference_time_per_sample_ms,throughput_samples_per_sec,total_params,trainable_params,model_size_mb,peak_gpu_memory_mb
+bilstm_unified,run01,restaurants,0.5952606635071089,0.6324269889224572,0.5622202327663384,0.93138203515562,1.4883634376525878,4.7987,5.9983,166.71,5494046,3775046,20.9582,130.3159
